@@ -1,6 +1,6 @@
 # IoT Edge-to-Server Pipeline
 
-> A production-grade IoT data collection and visualization system using **Raspberry Pi 5 + Sense HAT** as the edge node and a **MacBook M2** as the local server — demonstrating MQTT, TimescaleDB, Grafana, and Docker in an industry-style hybrid architecture.
+> A production-grade IoT data collection and visualization system using **Raspberry Pi 5 + Sense HAT** as the edge node and a local server — demonstrating MQTT, TimescaleDB, Grafana, and Docker in an industry-style hybrid architecture.
 
 ---
 
@@ -8,7 +8,7 @@
 
 ```
 ┌─────────────────────────────────────┐      ┌──────────────────────────────────────────────────┐
-│          EDGE LAYER (Pi 5)          │      │              SERVER LAYER (MacBook)              │
+│          EDGE LAYER (Pi 5)          │      │              SERVER LAYER                        │
 │                                     │      │                                                  │
 │  ┌─────────────┐                    │      │  ┌────────────┐  ┌──────────┐  ┌─────────────┐  │
 │  │  Sense HAT  │ temp/hum/pressure  │      │  │ Mosquitto  │  │ Backend  │  │ TimescaleDB │  │
@@ -51,7 +51,7 @@ Sense HAT → sensor_publisher.py → MQTT (QoS 1) → Mosquitto Broker
 
 ```
 iot-pipeline/
-├── edge/                       # Runs on Raspberry Pi 5
+├── edge/                       # Runs on Pi 5
 │   ├── src/
 │   │   └── sensor_publisher.py
 │   ├── config/
@@ -59,7 +59,7 @@ iot-pipeline/
 │   ├── requirements.txt
 │   └── logs/
 │
-├── server/                     # Runs on MacBook (Docker Compose)
+├── server/                     # Runs on Local machine (Docker Compose)
 │   ├── docker-compose.yml
 │   ├── .env.example
 │   │
@@ -99,7 +99,7 @@ iot-pipeline/
 - Raspberry Pi 5: Raspberry Pi OS (64-bit), Python 3.11+, Sense HAT attached
 - Both on the same Wi-Fi network
 
-### 1. Server setup (MacBook)
+### 1. Server setup
 
 ```bash
 git clone https://github.com/yourname/iot-pipeline.git
@@ -108,7 +108,7 @@ cd iot-pipeline
 chmod +x scripts/setup.sh
 ./scripts/setup.sh
 # Follow prompts — it will create .env, generate MQTT passwords,
-# start all Docker services, and print your MacBook's IP.
+# start all Docker services, and print your Local Machine's IP.
 ```
 
 Verify services:
@@ -138,7 +138,7 @@ pip3 install -r requirements.txt
 # Configure
 cp config/.env.example config/.env
 nano config/.env
-# Set MQTT_BROKER_HOST to MacBook IP (printed by setup.sh)
+# Set MQTT_BROKER_HOST to Local Machine IP (printed by setup.sh)
 # Set MQTT_USERNAME and MQTT_PASSWORD to match server/.env
 
 # Run
@@ -194,7 +194,7 @@ To add a second Pi, just:
 
 The subscriber uses `sensors/+/environment` wildcard — it already handles any device ID. TimescaleDB stores `device_id` per row; Grafana's `$device_id` variable auto-populates from the registry.
 
-For cloud migration, replace the MacBook IP with your cloud VM's public IP. The Pi only needs outbound TCP:1883 access — no inbound ports required.
+For cloud migration, replace the Local Machine IP with your cloud VM's public IP. The Pi only needs outbound TCP:1883 access — no inbound ports required.
 
 ---
 
@@ -211,21 +211,3 @@ For cloud migration, replace the MacBook IP with your cloud VM's public IP. The 
 
 ---
 
-## Resume description
-
-> **IoT Edge-to-Cloud Data Pipeline** | Python · MQTT · TimescaleDB · Grafana · Docker
->
-> Designed and built a production-style hybrid IoT architecture with a Raspberry Pi 5 as an edge node publishing real-time environmental sensor data via MQTT (QoS 1) to an Eclipse Mosquitto broker. Developed a Python subscriber service with connection pooling, payload validation, and structured logging that inserts records into TimescaleDB with hypertable partitioning, continuous aggregates, and automated compression policies achieving up to 15× storage reduction. Deployed the full server stack using Docker Compose with health-checked services and provisioned Grafana dashboards with live auto-refreshing charts, alerting thresholds, and multi-device template variables. Applied industry security practices including authentication, least-privilege containers, and environment-variable credential management.
-
----
-
-## Future enhancements
-
-- **TLS/SSL** — encrypt MQTT with Let's Encrypt or self-signed certs
-- **MQTT v5 user properties** — carry firmware version, battery level in message headers
-- **Edge preprocessing** — Kalman filter on Pi before publishing (noise reduction)
-- **Multi-node fleet** — Pi fleet manager script; register devices via `/register` MQTT topic
-- **Alert webhooks** — Grafana alert → Slack/Discord when temperature exceeds threshold
-- **Cloud migration** — swap MacBook for AWS EC2 / DigitalOcean; same Docker Compose, different `MQTT_BROKER_HOST`
-- **OTA updates** — publish firmware update commands over MQTT `commands/{device_id}/update`
-- **ML anomaly detection** — scikit-learn isolation forest on 1-hour rolling window via TimescaleDB job
