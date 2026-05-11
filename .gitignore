@@ -1,0 +1,12 @@
+# Secrets
+**/.env
+**/passwd
+**/*.log
+**/logs/
+
+# Python
+__pycache__/
+*.pyc
+
+# Docker volumes
+**/data/
